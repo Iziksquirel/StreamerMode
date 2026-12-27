@@ -1,0 +1,15 @@
+{
+  "InternalName": "StreamerMode",
+  "Name": "Streamer Mode",
+  "Author": "Izik",
+  "Version": "1.0.0",
+  "Description": "Puts stars over other players' names and can hide the chat, on your own screen only. Friends' names can stay readable. Change it in the settings, or in the game with the AddOns Menu plugin.",
+  "Assembly": "StreamerMode.dll",
+  "Tags": [
+    "streaming",
+    "names",
+    "chat"
+  ],
+  "ApiLevel": 18,
+  "Changelog": "1.0.0: first public version."
+}
