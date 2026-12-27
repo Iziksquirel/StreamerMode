@@ -28,7 +28,7 @@ Instructions are replaced with `GameMemory.PatchCode` by jumps to blocks written
 
 Made for client 0.1.825a. It is added only if the game code it relies on is exactly as in that version. After a game update it does nothing until it is updated, and a message warns you that names and chat are visible.
 
-Tested in game: names in the chat box. The rest is tested in the emulator only.
+Tested in game and in the emulator.
 
 ## Build
 
