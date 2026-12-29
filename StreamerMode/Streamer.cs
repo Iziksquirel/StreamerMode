@@ -28,6 +28,9 @@ internal sealed unsafe class Streamer : IDisposable
 
     public bool Added => _patches.Count == StreamerPlaces.Length;
 
+    /// <summary>What the block has noted; null before it is there.</summary>
+    public byte* Notes => _notes;
+
     /// <summary>Puts it in; returns what happened, for the log.</summary>
     public string Add(GameMemory mem)
     {

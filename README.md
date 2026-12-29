@@ -1,24 +1,27 @@
 # Streamer Mode
 
-A [ChaosGate](https://github.com/dotChaosGate/ChaosGate) plugin for .hack//Epitaph. It hides other players' names and the chat while you stream. Only your own screen changes, and it is off until you turn it on.
+A [ChaosGate](https://github.com/dotChaosGate/ChaosGate) plugin for .hack//Epitaph. It hides other players' names, the chat and the mouse pointer while you stream. Only your own screen changes, and it is off until you turn it on.
 
 - **Hide player names:** stars instead of other players' names, in the game's own text and in the chat box. Your own name stays.
 - **Show friends' names:** friends stay readable while everyone else is hidden.
 - **Hide chat:** hides the chat box and speech bubbles. The chat box is there while you type.
+- **Hide mouse pointer:** no mouse pointer over the game while you use a controller. Move the mouse to get it back.
 
 The switches are in the plugin's settings. With [AddOns Menu](https://github.com/Iziksquirel/AddOnsMenu) they are also in the game, under **AddOns > Streamer Mode**.
 
 ## What it does not hide
 
 - **Names it doesn't know.** It knows the players near you, your party, friends, open requests and whoever is in the chat log. Nicknames, authors of board posts and other players mentioned in a message can still show.
-- **Names drawn by Custom HUD**, such as its party plates.
+- **Names drawn by Custom HUD before 0.18.6**, such as on its party plates.
 
 A name that is also a normal word is hidden wherever that word shows. If nothing may slip through on a stream, turn on Hide chat and check your screen first.
 
 ## How it works
 
 - **Names:** the game has two functions that turn a text into letters on the screen. Both get a copy of the text with stars in place of the names in the game's own lists. The game's texts themselves are not changed.
+- **Custom HUD:** [Custom HUD](https://github.com/dotChaosGate/CustomHud) draws plates and menus itself. While names are hidden, the plugin shares two lists as `ChaosGate.HiddenNames` with `AppDomain.CurrentDomain.SetData`: a `string[][]` with the names to hide and the names that may show (your own, and friends if you allow it). It is a new array after each change, and null when names are not hidden. Custom HUD and other plugins can read it. The lists stay in the game's memory.
 - **Chat:** the chat box, the chat log and new speech bubbles are skipped when they would be drawn.
+- **Mouse pointer:** when a controller is used (read from Windows, or from the game's own buttons for controllers that Windows doesn't report as XInput), the plugin answers the window's question for its pointer with "none", and one more instruction is replaced so that the game doesn't set its own in every frame. It only notes that a key is down, not which text is typed.
 - Nothing is sent or saved except the switches, nothing is automated, and no login data or server address is read.
 
 Instructions are replaced with `GameMemory.PatchCode` by jumps to blocks written with `GameMemory.WriteCodeCave`. Turning the plugin off restores all of them. No game files are changed.
