@@ -10,11 +10,11 @@ def part(name,src,gen):
     src,gen=(open(f).read() for f in (src,gen))
     g=gen[gen.index(f'byte[] {name} ='):]; b=bytearray(int(x,16) for x in re.findall(r'0x([0-9A-F]{2})\b',g[:g.index('];')]))
     T=[int(x,0) for x in re.findall(r'0x[0-9A-F]+|\b0\b',src[src.index(f'long[] {name}Table'):].split('];')[0].split('=')[1])]
-    P=[(int(a),int(x,16)) for a,x in re.findall(r'\((\d), 0x([0-9A-F]+)\)',src[src.index(f'{name}Places ='):].split('];')[0])]
+    P=[(int(a),int(x,16)) for a,x in re.findall(r'\((\d+), 0x([0-9A-F]+)\)',src[src.index(f'{name}Places ='):].split('];')[0])]
     e=gen[gen.index(f'{name}Expected ='):]; e=e[:e.index('\n    ];')]
     E=[(0x1406AF8F0+(-1 if m[1] else 1)*int(m[2],16),bytes(int(x,16) for x in re.findall(r'0x([0-9A-F]{2})\b',m[3]))) for m in re.finditer(r'\((-?)0x([0-9A-F]+),\s*\[(.*?)\]\)',e,re.S)]
     return b,T,P,E
-S_=part('Streamer',join(h,'../StreamerMode/Streamer.cs'),join(h,'../StreamerMode/Code.cs')); A_=part('Menu',join(tools,'AddOnsMenu/AddOnsMenu/Menu.cs'),join(tools,'AddOnsMenu/AddOnsMenu/Code.cs')); assert (len(A_[1]),len(A_[2]),len(A_[3]),len(S_[1]),len(S_[2]),len(S_[3]))==(20,6,17,9,6,8)
+S_=part('Streamer',join(h,'../StreamerMode/Streamer.cs'),join(h,'../StreamerMode/Code.cs')); A_=part('Menu',join(tools,'AddOnsMenu/AddOnsMenu/Menu.cs'),join(tools,'AddOnsMenu/AddOnsMenu/Code.cs')); assert (len(A_[1]),len(A_[2]),len(A_[3]),len(S_[1]),len(S_[2]),len(S_[3]))==(20,6,17,17,12,15)
 AN,MN=0x70000000,0x71000000                                                                  # our notes
 WHERE={'F':(FM,NOTES,CAVE),'N':(NS,NNOTES,NCAVE),'A':(A_,MN,CAVE+0x50000),'S':(S_,AN,CAVE+0x60000)}
 def emulator(mode):
@@ -24,7 +24,7 @@ def emulator(mode):
     for m in mode:
         (b,T,P,E),notes,cave=WHERE[m]
         for a,x in E: assert bytes(u.mem_read(a,len(x)))==x,('changed by another addon',m,hex(a))
-        b=bytearray(b); k=6 if m in 'AS' else len(P); off=struct.unpack('<%dI'%(k+1),b[:4*k+4])
+        b=bytearray(b); k=len(P); off=struct.unpack('<%dI'%(k+1),b[:4*k+4])
         for i,a in enumerate(T): struct.pack_into('<Q',b,off[k]+8*i,a or notes)
         assert len(b)<=4096; u.mem_write(cave,bytes(b))
         for k,a in P:
@@ -40,6 +40,8 @@ class H(G):
     def hook(s,u,a,n,_):
         if a==0x140631BF0 and a not in s.stop:
             s.glyphs.append((s.reg('RCX'),s.reg('RDX'),bytes(u.mem_read(s.reg('R8'),s.reg('R9'))),[s.arg(4+i) for i in range(6)])); s.ret(1)
+        elif a==0x1407E5930 and a not in s.stop:                                        # the lines of a message; its first 8 bytes say how many here
+            o,e=s.reg('RCX'),s.reg('RDX'); k=s.q(e); p=s.alloc(16*k); s.put(p,b''.join(struct.pack('<QQ',e,i) for i in range(k))); s.q(o,k); s.q(o+8,p); s.q(o+16,k); s.ret(o)
         else: G.hook(s,u,a,n,_)
     def go(s,start,stop,flags=None,**r):
         regs={x:0x2200+i for i,x in enumerate(('RAX','RBX','RCX','RDX','RSI','RDI','R8','R9','R10','R11','R12','R13','R14','R15'))}; regs.update(RSP=STK+0x30000,RBP=STK+0x40000); regs.update(r)
@@ -47,7 +49,7 @@ class H(G):
         s.stop=set(stop); s.at=None; s.u.emu_start(start,0,count=9000000); assert s.at in s.stop,hex(s.reg('RIP'))
         return {x:s.reg(x) for x in regs}
     def put(s,a,b): s.u.mem_write(a,b); return a
-n=0
+NTH=0x1407056A0; n=0
 def eq(a,b):
     global n
     n+=1; assert a==b,(a,b)
@@ -134,5 +136,53 @@ def streamer():
         r=g.go(0x1406E0703,(0x1406E0719,0x1406E0725),R12=MENU); eq(g.at,0x1406E0725 if not logged or hide and not typing else 0x1406E0719); eq([r[x] for x in ('RBX','RCX','RDX','RSI','RDI','R8','R9','R10','R11','R12','RSP')],[0x2201,0x2202,0x2203,0x2204,0x2205,0x2206,0x2207,0x2208,0x2209,MENU,STK+0x30000])
         g.q(MENU+0x6f0,3); r=g.go(0x1406E3719,(0x1406E3725,0x1406E378E),R8=MENU); eq((g.at,r['RCX'],r['RAX'],r['RDX'],r['R8']),(0x1406E378E,0,0x2200,0x2203,MENU) if hide else (0x1406E3725,3,0x2200,0x2203,MENU))
         r=g.go(0x1406C4371,(0x1406C437F,0x1406C4385),RSI=MENU); eq((g.at,r['RSI'],r['RSP']),(0x1406C4385 if hide else 0x1406C437F,MENU,STK+0x30000)); hide or eq((r['RCX'],r['RDX'],r['R8'],r['R9']),(MENU+0x1680,STK+0x41170,0x2206,0x2207))
-for m in (('S',),('F','N','S','A'),('S','A','N','F')):
-    t.MODE=m; n=0; streamer(); print('+'.join(m),n,'checks passed',flush=True)
+def party():
+    """Only party chat: which messages the chat box counts, draws, steps over and wakes up for"""
+    rnd=random.Random(7); C=MENU+0x650; g=H()
+    def call(a,**r):
+        g.q(STK+0x30008,0x140000F00); r['RSP']=STK+0x30008; keep={x:g.reg(x) for x in ('RBX','RSI','RDI','R12','R13','R14','R15')}
+        x=g.go(a,(0x140000F00,),**r); eq({k:x[k] for k in keep},{'RBX':0x2201,'RSI':0x2204,'RDI':0x2205,'R12':0x220a,'R13':0x220b,'R14':0x220c,'R15':0x220d}); eq(x['RSP'],STK+0x30010); return x
+    for turn in range(400):
+        only,tab,world,mute=turn%4%3,rnd.randint(0,4),rnd.randint(0,1),rnd.randint(0,1); note=(0,1,2,2)[turn%4]; g.heap=HEAP; g.live={}
+        g.i(AN+4,note); g.b(C+0xF1,tab); g.b(C+0xBE,world); g.b(C+0xF0,mute)
+        cap=rnd.randint(1,24); n_=rnd.randint(0,cap); head=rnd.randrange(cap); L=OUT+0x40000; msgs=[]
+        for i in range(n_):
+            kind,ch,fl,lines=rnd.choice((0,0,1,2,4)),rnd.randint(0,3),rnd.random()<.2,rnd.randint(1,3); msgs.append((kind,ch,fl,lines)); a=L+(head+i)%cap*0x48
+            g.put(a,b'\x99'*0x48); g.q(a,lines); g.b(a+0x46,kind); g.b(a+0x35,ch); g.b(a+0x34,fl)
+        for o,v in ((0x88,cap),(0x90,L),(0x98,head),(0xA0,n_)): g.q(C+o,v)
+        def shown(m):
+            kind,ch,fl,_=m
+            if note==2 and kind!=4 and ch!=1: return False
+            if mute and fl: return False
+            if kind==4: return tab==4
+            if ch==3: return True
+            return tab<4 and (ch!=2 or world==1) and tab in (0,ch+1)
+        want=[(i,L+(head+i)%cap*0x48,j) for i,m in enumerate(msgs) if shown(m) for j in range(m[3])]
+        eq(call(0x1407E63C0,RCX=C)['RAX'],len(want)); eq(g.live,{})
+        top=min(n_,cap-head); state=OUT+0x90000; got=[]
+        def start():
+            g.put(state,bytes(0x100)); [g.q(state+8*i,v) for i,v in enumerate((L+head*0x48,L+(head+top)*0x48,L,L+(n_-top)*0x48,0,C,C))]
+        start()
+        while True:
+            call(0x140704090,RCX=OUT+0x91000,RDX=state)
+            if not g.q(OUT+0x91000): break
+            got.append((g.q(OUT+0x91008),g.q(OUT+0x91010),g.q(OUT+0x91018)))
+        eq(got,want)
+        for k in {0,1,len(want)//2,max(0,len(want)-1),len(want),len(want)+3}:                      # the k-th line
+            start(); call(NTH,RCX=OUT+0x91000,RDX=state,R8=k); eq(g.q(OUT+0x91000)!=0,k<len(want))
+            if k<len(want): eq((g.q(OUT+0x91008),g.q(OUT+0x91010),g.q(OUT+0x91018)),want[k])
+        for i,m in enumerate(msgs[:6]):
+            a=L+(head+i)%cap*0x48; X=OUT+0x92000; g.q(X,X+0x40); g.q(X+0x40,X+0x80); g.q(X+0x80,C); g.q(X+0x60,X+0xC0); g.q(X+0xC0,i); g.q(X+0x58,X+0x80); g.q(STK+0x30008,0x140000F00)
+            x=g.go(0x14079D500,(0x140000F00,0x1407E5930),RSP=STK+0x30008,RCX=X,RDX=a); eq(g.at==0x1407E5930,shown(m)); eq((x['RDX'],0) if shown(m) else (x['RAX'],g.q(X+0xC0)),(a,0) if shown(m) else (0,i+1))
+            if n_: x=g.go(0x1407E7888,(0x1407E7930,0x1407E79D0),RSI=C,R14=i+1); eq((g.at==0x1407E7930,x['RSI'],x['RSP']),(shown(m),C,STK+0x30000))
+        for ch in range(4):
+            g.b(OUT+0x93000,ch); g.b(C+0x1D2,1); g.b(C+0x1C6,world); x=g.go(0x1407E8799,(0x1407E87DE,0x1407E87F0),RSI=C,RDI=OUT+0x93000)
+            eq(g.at==0x1407E87DE,shown((0,ch,0,0)) if tab<4 else ch==3 and note!=2); eq((x['RSI'],x['RDI'],x['RSP']),(C,OUT+0x93000,STK+0x30000))
+            g.b(OUT+0x940A0,ch); x=g.go(0x1406C4371,(0x1406C437F,0x1406C4385),RSI=MENU,RDI=OUT+0x94000); eq((g.at==0x1406C437F,x['RDI'],x['RSI'],x['RSP']),(note==0 or note==2 and ch==1,OUT+0x94000,MENU,STK+0x30000))
+            if g.at==0x1406C437F: eq((x['RCX'],x['RDX'],x['R8'],x['R9']),(MENU+0x1680,STK+0x41170,0x2206,0x2207))
+    g.i(AN+4,2)                                                                                      # the box itself and typing stay
+    g.b(MENU+0x5346,1); g.b(MENU+0x82c,1); g.q(MENU+0x17E0,-1); g.go(0x1406E0703,(0x1406E0719,0x1406E0725),R12=MENU); eq(g.at,0x1406E0719); g.q(MENU+0x6f0,3); eq(g.go(0x1406E3719,(0x1406E3725,0x1406E378E),R8=MENU)['RCX'],3)
+for m in ((),('S',),('F','N','S','A'),('S','A','N','F')):
+    t.MODE=m; n=0
+    if m: streamer(); party()
+    print('+'.join(m),n,'checks passed',flush=True)

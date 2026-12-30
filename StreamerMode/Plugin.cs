@@ -10,6 +10,7 @@ public sealed class Config
     public bool HideNames { get; set; } = true;
     public bool ShowFriends { get; set; } = false;
     public bool HideChat { get; set; } = true;
+    public bool OnlyPartyChat { get; set; } = false;                 // HideChat goes before it
     public bool HidePointer { get; set; } = true;
 }
 
@@ -32,7 +33,7 @@ public sealed unsafe class Plugin : IChaosPlugin
     {
         _ctx = context;
         _config = _ctx.LoadConfig<Config>() ?? new Config();
-        _entry = new AddOnsEntry("StreamerMode", "Streamer Mode", Options, (row, _) => Change(row));
+        _entry = new AddOnsEntry("StreamerMode", "Streamer Mode", Options, Change);
         _pointer = new MousePointer(_ctx);
         _ctx.Update += OnUpdate;
     }
@@ -53,17 +54,39 @@ public sealed unsafe class Plugin : IChaosPlugin
             $"Streamer Mode\t{AddOnsEntry.OnOff(_config.StreamerMode)}\tHides what is chosen below, on your screen only.",
             $"Hide player names\t{AddOnsEntry.OnOff(_config.HideNames)}\tStars instead of names. Your own name stays.",
             $"Show friends' names\t{AddOnsEntry.OnOff(_config.ShowFriends)}\tOnly your friends' names stay readable.",
-            $"Hide chat\t{AddOnsEntry.OnOff(_config.HideChat)}\tChat box and speech bubbles. You can still type.",
+            $"Chat\t{ChatNames[(int)Chat]}\t{ChatNotes[(int)Chat]}",
             $"Hide mouse pointer\t{AddOnsEntry.OnOff(_config.HidePointer)}\tWhile you use a controller. Move it to see it.",
         ];
 
-    private void Change(int row)
+    private static readonly string[] ChatNames = ["Shown", "Hidden", "Party only"];
+    private static readonly string[] ChatNotes =
+    [
+        "The chat box and speech bubbles are as always.",
+        "No chat box or speech bubbles. You can still type.",
+        "Area, world and tells are hidden, bubbles too.",
+    ];
+
+    private Chat Chat
+    {
+        get => _config.HideChat ? Chat.Hidden : _config.OnlyPartyChat ? Chat.PartyOnly : Chat.Shown;
+        set => (_config.HideChat, _config.OnlyPartyChat) = (value == Chat.Hidden, value == Chat.PartyOnly);
+    }
+
+    // On the page: shown, party only, hidden
+    private static Chat Next(Chat chat, int step) => (chat, step < 0) switch
+    {
+        (Chat.Shown, false) or (Chat.Hidden, true) => Chat.PartyOnly,
+        (Chat.PartyOnly, false) or (Chat.Shown, true) => Chat.Hidden,
+        _ => Chat.Shown,
+    };
+
+    private void Change(int row, int step)
     {
         if (!_streamer.Added) return;
         if (row == 0) _config.StreamerMode = !_config.StreamerMode;
         else if (row == 1) _config.HideNames = !_config.HideNames;
         else if (row == 2) _config.ShowFriends = !_config.ShowFriends;
-        else if (row == 3) _config.HideChat = !_config.HideChat;
+        else if (row == 3) Chat = Next(Chat, step);
         else if (row == 4) _config.HidePointer = !_config.HidePointer;
         Apply();
         _ctx.SaveConfig(_config);
@@ -72,7 +95,7 @@ public sealed unsafe class Plugin : IChaosPlugin
     private void Apply()
     {
         var on = _streamer.Added && _config.StreamerMode;
-        _streamer.Hide(on && _config.HideNames, on && _config.HideChat, _config.ShowFriends);
+        _streamer.Hide(on && _config.HideNames, on ? Chat : Chat.Shown, _config.ShowFriends);
     }
 
     private void OnUpdate()
@@ -99,13 +122,21 @@ public sealed unsafe class Plugin : IChaosPlugin
         Box(0, "Streamer Mode", _config.StreamerMode);
         Box(1, "Hide other players' names", _config.HideNames);
         Box(2, "Show friends' names", _config.ShowFriends);
-        Box(3, "Hide chat", _config.HideChat);
+        Ui.Text("Chat:");
+        foreach (var c in (Chat[])[Chat.Shown, Chat.PartyOnly, Chat.Hidden])
+        {
+            Ui.SameLine();
+            if (!Ui.RadioButton(ChatNames[(int)c], c == Chat) || c == Chat) continue;
+            Chat = c;
+            Apply();
+            _ctx.SaveConfig(_config);
+        }
         Box(4, "Hide the mouse pointer while you use a controller", _config.HidePointer);
         Ui.TextWrapped("Only your own screen changes. Names are known from the players near you, your party, friends, requests and chat. Other names, such as the authors of old board posts, can still show.");
     }
 
     private void Box(int row, string label, bool on)
     {
-        if (Ui.Checkbox(label, ref on)) Change(row);
+        if (Ui.Checkbox(label, ref on)) Change(row, 1);
     }
 }

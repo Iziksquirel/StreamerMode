@@ -4,6 +4,9 @@ using ChaosGate;
 
 namespace StreamerMode;
 
+/// <summary>What shows of the chat, as in dev/entry.s.</summary>
+internal enum Chat { Shown, Hidden, PartyOnly }
+
 /// <summary>
 /// Everything that touches the game (dev/streamer.c). It is only put in when all the game code that it relies on looks exactly as in
 /// client 0.1.825a. Only what this screen shows is changed. Nothing is sent, and no name or message is altered in the game's own data.
@@ -15,13 +18,15 @@ internal sealed unsafe class Streamer : IDisposable
     private const string NotesKey = "ChaosGate.StreamerMode.Notes";
 
     // The notes, as in dev/streamer.c
-    private const int Names = 0, Chat = 4, Known = 8, First = 0x48, NotesSize = 0x248 + 1025 * 64 + 0x10000 + 0x2000;
+    private const int Names = 0, ChatNote = 4, Known = 8, First = 0x48, NotesSize = 0x248 + 1025 * 64 + 0x10000 + 0x2000;
 
     // The table at the end of the block: 0 = the notes, else a game address
-    private static readonly long[] StreamerTable = [0, 0x140631BF0, 0x1406A10D5, 0x1406E070C, 0x1406E0725, 0x1406E3720, 0x1406C4378, 0x1406C4385, 0x1407922DB];
+    private static readonly long[] StreamerTable = [0, 0x140631BF0, 0x1406A10D5, 0x1406E070C, 0x1406E0725, 0x1406E3720, 0x1406C4378, 0x1406C4385, 0x1407922DB,
+        0x14079E315, 0x14079D1E5, 0x14079D336, 0x14079D506, 0x1407E792A, 0x1407E79D0, 0x1407E87A8, 0x1407E87F0];
 
     // Which part goes where, in the order they are put in
-    private static readonly (int Part, long At)[] StreamerPlaces = [(1, 0x1406A10D0), (0, 0x1405FAC73), (5, 0x1407922B3), (2, 0x1406E0703), (3, 0x1406E3719), (4, 0x1406C4371)];
+    private static readonly (int Part, long At)[] StreamerPlaces = [(1, 0x1406A10D0), (0, 0x1405FAC73), (5, 0x1407922B3), (2, 0x1406E0703), (3, 0x1406E3719), (4, 0x1406C4371),
+        (6, 0x14079E310), (7, 0x14079D1E0), (8, 0x14079D330), (9, 0x14079D500), (10, 0x1407E7920), (11, 0x1407E87A2)];
 
     private readonly List<CodePatch> _patches = new();
     private byte* _notes;
@@ -44,7 +49,7 @@ internal sealed unsafe class Streamer : IDisposable
             Environment.SetEnvironmentVariable(NotesKey, notes.ToString());
         }
         _notes = (byte*)notes;
-        Hide(false, false, false);
+        Hide(false, Chat.Shown, false);
         return Put(mem, list);
     }
 
@@ -89,8 +94,8 @@ internal sealed unsafe class Streamer : IDisposable
     private int Get(int note) => Volatile.Read(ref *(int*)(_notes + note));
     private void Set(int note, int value) => Volatile.Write(ref *(int*)(_notes + note), value);
 
-    /// <summary>What Streamer Mode hides: names, but not those of friends if they may show, and the chat.</summary>
-    public void Hide(bool names, bool chat, bool friends)
+    /// <summary>What Streamer Mode hides: names, but not those of friends if they may show, and the chat, or all of it but party chat.</summary>
+    public void Hide(bool names, Chat chat, bool friends)
     {
         if (_notes == null) return;
         if (names && Get(Names) == 0)                                // forgets who was around the last time
@@ -99,12 +104,12 @@ internal sealed unsafe class Streamer : IDisposable
             new Span<byte>(_notes + First, 512).Clear();
         }
         Set(Names, !names ? 0 : friends ? 2 : 1);
-        Set(Chat, chat ? 1 : 0);
+        Set(ChatNote, (int)chat);
     }
 
     public void Dispose()
     {
         Remove();
-        Hide(false, false, false);
+        Hide(false, Chat.Shown, false);
     }
 }

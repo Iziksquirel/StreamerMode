@@ -12,7 +12,9 @@ rd=lambda a,n:d[a-0x140001000+0x400:][:n]                     # all addresses ar
 BASE=0x1406AF8F0
 # What the blocks rely on. None of these overlaps a place that the other addons change.
 S=[('every text',0x1405FAC35,67),('text to glyphs',0x140631BF0,48),('all windows',0x1406A10D0,27),('chat window',0x1406E06F0,44),('chat log',0x1406E3702,96),
-   ('new bubble',0x1406C435C,46),('small text',0x140792275,102),('name in the chat box',0x1406E3D33,53)]
+   ('new bubble',0x1406C435C,46),('small text',0x140792275,102),('name in the chat box',0x1406E3D33,53),
+   ('chat message',0x1406C41A1,8),('next line',0x14079E310,214),('count lines',0x14079D1E0,157),('step over lines',0x14079D330,152),('step over lines 2',0x14079D500,150),
+   ('message arrived',0x1407E7888,182),('chat box fades in',0x1407E8799,91)]
 hx=lambda x:', '.join(f'0x{c:02X}' for c in x)
 rows=lambda x,p,n=24:(',\n'+p).join(hx(x[i:i+n]) for i in range(0,len(x),n))
 def part(name,what,b,sites): return '''    /// <summary>%s. Starts with the offsets of its parts and of the table of game addresses.</summary>
@@ -29,4 +31,4 @@ def part(name,what,b,sites): return '''    /// <summary>%s. Starts with the offs
 '''%(what,name,rows(b,' '*8),name,'\n'.join(f'        // {k}\n        ({"-" if a<BASE else ""}0x{abs(a-BASE):X},\n        [\n            {rows(rd(a,n)," "*12)}\n        ]),' for k,a,n in sites))
 open(join(here,'../StreamerMode/Code.cs'),'w').write('namespace StreamerMode;\n\n// Written by dev/build.py from dev/streamer.c and dev/entry.s. Do not edit.\ninternal static class Code\n{\n'
     +part('Streamer','Streamer Mode',streamer,S)+'}\n')
-print(len(streamer),struct.unpack('<8I',streamer[:32]))
+print(len(streamer),struct.unpack('<13I',streamer[:52]))

@@ -8,7 +8,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 enum { NAMES = 1024, LONGEST = 60, TEXT = 3000, SHORT = 0x80, FRIEND = 1, OTHER = 2 };
 typedef struct { u16 next; u8 len, who, text[LONGEST]; } Name;          // 64 bytes. len has SHORT set for the short form of a name
 typedef struct {
-    u32 names, chat;                                                    // 0x00 the switches; names: 1 hides all, 2 all but friends
+    u32 names, chat;                                                    // 0x00 the switches; names: 1 hides all, 2 all but friends; chat: see entry.s
     u32 count, own;                                                     // 0x08 names known, length of the player's own
     u8 me[56];                                                          // 0x10
     u16 first[256];                                                     // 0x48 for each first letter, the first name (from 1)
