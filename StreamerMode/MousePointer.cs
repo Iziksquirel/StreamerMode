@@ -15,14 +15,14 @@ internal sealed class MousePointer : IDisposable
     private const int Nudge = 4;                                     // pixels; less than this is a bumped desk
     private const long MouseTime = 1000, KeyTime = 250, CheckTime = 250;    // milliseconds
 
-    // Where the game sets its pointer (0x140369F42 in 0.1.825a): test dil, dil; jne past it. Made jmp, it always goes past.
+    // Where the game sets its pointer (0x140391782 in 0.1.825a): test dil, dil; jne past it. Made jmp, it always goes past.
     private const string GameSets = "40 84 FF 75 3D 48 8B 8E F0 1F 00 00 48 83 C1 10 84 C0 74 04 B2 1C EB 02 31 D2 E8 ?? ?? ?? ??";
     private const int Jump = 3;
 
     // The game's own controller buttons, for controllers that are not XInput. The scene object is the first argument of the game's HUD drawing.
     private const string HudDraw = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 48 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD B0 03 00 00";
-    private const int Kind = 0x21060, Buttons = 0x21120;             // from the start of the game's main block: the page shown now, and its buttons
-    private const int Town = 28496, Area = 60528;                    // where the HUD of a town (page 11) and of an area (page 12) is in that block
+    private const int Kind = 0x210F0, Buttons = 0x211B0;             // from the start of the game's main block: the page shown now, and its buttons
+    private const int Town = 28496, Area = 60672;                    // where the HUD of a town (page 11) and of an area (page 12) is in that block
 
     private readonly PluginContext _ctx;
     private readonly bool[] _keys = new bool[512];

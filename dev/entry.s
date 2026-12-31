@@ -10,7 +10,7 @@
     cmp byte ptr [\entry+0x35], 1
     je \to
 .endm
-# 0x1406A10D0, called first for everything on the screen. rcx = menu
+# 0x1406B4660, called first for everything on the screen. rcx = menu
 frame:
     push rcx
     push rdx
@@ -27,36 +27,40 @@ frame:
     push r15
     push r14
     jmp [rip+T+0x10]
-# 0x1406E0703, the chat window. r12 = menu. Hidden unless the player is typing
+# 0x1406F2B78, the chat window. rsi = menu, not drawn if xmm6 (how far it is faded in) is 0. Hidden unless the player is typing
 window:
+    ucomiss xmm0, xmm6
+    jae 2f
+    push rax
     mov rax, [rip+T]
     cmp dword ptr [rax+CHAT], 1
+    pop rax
     jne 1f
-    cmp qword ptr [r12+0x17E0], -1
+    cmp qword ptr [rsi+0x17E0], -1
     jne 1f
-    jmp [rip+T+0x20]
-1:  cmp byte ptr [r12+0x5346], 0
-    jmp [rip+T+0x18]
-# 0x1406E3719, how many lines the chat log has. r8 = menu, rax is in use
+2:  jmp [rip+T+0x20]
+1:  jmp [rip+T+0x18]
+# 0x1406F5B9B, how many lines the chat log has: rcx. rdx = menu, rax is in use, r8 is free
 log:
-    mov rcx, [rip+T]
-    cmp dword ptr [rcx+CHAT], 1
-    mov rcx, [r8+0x6F0]
-    jne 1f
-    xor ecx, ecx
-1:  jmp [rip+T+0x28]
-# 0x1406C4371, a new speech bubble. rsi = menu, rdi = the message, with its channel at +A0h
+    mov r8, [rip+T]
+    cmp dword ptr [r8+CHAT], 1
+    je 1f
+    test rcx, rcx
+    je 1f
+    jmp [rip+T+0x28]
+1:  jmp [rip+T+0x88]
+# 0x1406D85AA, a new speech bubble, its text is ready. r14 = the message, with its channel at +A0h
 bubble:
     mov rcx, [rip+T]
     cmp dword ptr [rcx+CHAT], 1
     jb 1f
     je 2f
-    cmp byte ptr [rdi+0xA0], 1
+    cmp byte ptr [r14+0xA0], 1
     je 1f
 2:  jmp [rip+T+0x38]
-1:  lea rcx, [rsi+0x1680]
+1:  cmp dword ptr [rbp+0x6E0], 1
     jmp [rip+T+0x30]
-# 0x1407922B3, a text in the small font of the chat box, before its first letter. rcx = text, r15 = length, rdx is in use, r14 = its end
+# 0x1407E9A03, a text in the small font of the chat box, before its first letter. rcx = text, r15 = length, rdx is in use, r14 = its end
 small:
     push rdx
     sub rsp, 0x28
@@ -73,7 +77,7 @@ small:
     mov [rbp+0x118], r15
     xor r8d, r8d
     jmp [rip+T+0x40]
-# 0x14079E310, the next message to show, of those from rcx on. Returns it in rdx (0 = no more) and its number in rax. Asked again until
+# 0x1407914A0, the next message to show, of those from rcx on. Returns it in rdx (0 = no more) and its number in rax. Asked again until
 # it is one that may be shown.
 next:
     mov rax, [rip+T]
@@ -116,7 +120,7 @@ game_next:
     lea rax, [rip+a_message]
     cmove \entry, rax
 .endm
-# 0x14079D1E0, r8 = the message
+# 0x1407B4EC0, r8 = the message
 count:
     leave_out r8, 1f
     empty r8
@@ -124,7 +128,7 @@ count:
     push r14
     push rsi
     jmp [rip+T+0x50]
-# 0x14079D330, r8 = the message
+# 0x1407B5010, r8 = the message
 skip:
     leave_out r8, 1f
     mov rax, [rax]
@@ -133,7 +137,7 @@ skip:
     push r14
     push r13
     jmp [rip+T+0x58]
-# 0x14079D500, rdx = the message
+# 0x1407B51E0, rdx = the message
 skip2:
     leave_out rdx, 1f
     mov rax, [rax]
@@ -142,17 +146,19 @@ skip2:
     push r14
     push r13
     jmp [rip+T+0x60]
-# 0x1407E7920, a message has arrived and what is on the screen keeps its place. rdx = the message in the log, rsi = the chat
+# 0x140796D9B, a message has arrived and what is on the screen keeps its place. rdx = the message in the log, rsi = the chat,
+# al = the message's mark for muted ones
 arrive:
-    mov rax, [rip+T]
-    cmp dword ptr [rax+CHAT], 2
+    push rcx
+    mov rcx, [rip+T]
+    cmp dword ptr [rcx+CHAT], 2
+    pop rcx
     jne 1f
     goon_if_shown rdx, 1f
     jmp [rip+T+0x70]
-1:  movzx eax, byte ptr [rdx+0x34]
-    test byte ptr [rsi+0xF0], al
+1:  test byte ptr [rsi+0xF0], al
     jmp [rip+T+0x68]
-# 0x1407E87A2, a message has arrived and the chat box fades in. rdi = its channel
+# 0x140797C32, a message has arrived and the chat box fades in. rdi = its channel
 wake:
     mov rax, [rip+T]
     cmp dword ptr [rax+CHAT], 2
@@ -170,4 +176,4 @@ a_message: .fill 0x48, 1, 0
 .globl T
 .hidden T
 .balign 8
-T: .fill 17, 8, 0
+T: .fill 18, 8, 0

@@ -9,12 +9,12 @@ run('gcc','-c','entry.s','-o','/tmp/se.o')
 run('ld','-z','noexecstack','--no-warn-rwx-segments','-T','streamer.ld','/tmp/se.o','/tmp/sc.o','-o','/tmp/sm.elf'); run('objcopy','-O','binary','/tmp/sm.elf','/tmp/sm.bin')
 streamer=open('/tmp/sm.bin','rb').read(); assert len(streamer)<=4096
 rd=lambda a,n:d[a-0x140001000+0x400:][:n]                     # all addresses are in the code section, client 0.1.825a
-BASE=0x1406AF8F0
+BASE=0x1406C2EA0
 # What the blocks rely on. None of these overlaps a place that the other addons change.
-S=[('every text',0x1405FAC35,67),('text to glyphs',0x140631BF0,48),('all windows',0x1406A10D0,27),('chat window',0x1406E06F0,44),('chat log',0x1406E3702,96),
-   ('new bubble',0x1406C435C,46),('small text',0x140792275,102),('name in the chat box',0x1406E3D33,53),
-   ('chat message',0x1406C41A1,8),('next line',0x14079E310,214),('count lines',0x14079D1E0,157),('step over lines',0x14079D330,152),('step over lines 2',0x14079D500,150),
-   ('message arrived',0x1407E7888,182),('chat box fades in',0x1407E8799,91)]
+S=[('every text',0x14063C9B5,67),('text to glyphs',0x1406379C0,52),('all windows',0x1406B4660,27),('chat window',0x1406F2B6C,38),('chat log',0x1406F5B7D,110),
+   ('new bubble',0x1406D85AA,55),('small text',0x1407E99C5,102),('name in the chat box',0x1406F61A3,54),
+   ('chat message',0x1406D83F1,8),('next line',0x1407914A0,215),('count lines',0x1407B4EC0,157),('step over lines',0x1407B5010,152),('step over lines 2',0x1407B51E0,153),
+   ('message arrived',0x140796CFF,182),('chat box fades in',0x140797C29,95)]
 hx=lambda x:', '.join(f'0x{c:02X}' for c in x)
 rows=lambda x,p,n=24:(',\n'+p).join(hx(x[i:i+n]) for i in range(0,len(x),n))
 def part(name,what,b,sites): return '''    /// <summary>%s. Starts with the offsets of its parts and of the table of game addresses.</summary>

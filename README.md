@@ -31,7 +31,7 @@ Instructions are replaced with `GameMemory.PatchCode` by jumps to blocks written
 - [`streamer.c`](dev/streamer.c) and [`entry.s`](dev/entry.s) are the source of the machine code in `Code.cs`. [`build.py`](dev/build.py) builds it with GCC.
 - [`test_streamer.py`](dev/test_streamer.py) runs the game's own functions with it in an emulator.
 
-Made for client 0.1.825a. It is added only if the game code it relies on is exactly as in that version. After a game update it does nothing until it is updated, and a message warns you that names and chat are visible.
+Made for client 0.1.825a as updated on December 31, 2026. It is added only if the game code it relies on is exactly as in that version. After a game update it does nothing until it is updated, and a message warns you that names and chat are visible.
 
 Tested in game and in the emulator.
 

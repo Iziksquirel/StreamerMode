@@ -14,19 +14,19 @@ internal enum Chat { Shown, Hidden, PartyOnly }
 internal sealed unsafe class Streamer : IDisposable
 {
     private const string ListSig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 00 FE FF FF FF 44 89 C3 48 89 D7 48 89 CE";
-    private const long List = 0x1406AF8F0;           // where that is in 0.1.825a; the other addresses below are too
+    private const long List = 0x1406C2EA0;           // where that is in 0.1.825a; the other addresses below are too
     private const string NotesKey = "ChaosGate.StreamerMode.Notes";
 
     // The notes, as in dev/streamer.c
     private const int Names = 0, ChatNote = 4, Known = 8, First = 0x48, NotesSize = 0x248 + 1025 * 64 + 0x10000 + 0x2000;
 
     // The table at the end of the block: 0 = the notes, else a game address
-    private static readonly long[] StreamerTable = [0, 0x140631BF0, 0x1406A10D5, 0x1406E070C, 0x1406E0725, 0x1406E3720, 0x1406C4378, 0x1406C4385, 0x1407922DB,
-        0x14079E315, 0x14079D1E5, 0x14079D336, 0x14079D506, 0x1407E792A, 0x1407E79D0, 0x1407E87A8, 0x1407E87F0];
+    private static readonly long[] StreamerTable = [0, 0x1406379C0, 0x1406B4665, 0x1406F2B7D, 0x1406F2B9B, 0x1406F5BA0, 0x1406D85B1, 0x1406D85DC, 0x1407E9A2B,
+        0x1407914A5, 0x1407B4EC5, 0x1407B5016, 0x1407B51E6, 0x140796DA1, 0x140796E47, 0x140797C38, 0x140797C80, 0x1406F5BD2];
 
     // Which part goes where, in the order they are put in
-    private static readonly (int Part, long At)[] StreamerPlaces = [(1, 0x1406A10D0), (0, 0x1405FAC73), (5, 0x1407922B3), (2, 0x1406E0703), (3, 0x1406E3719), (4, 0x1406C4371),
-        (6, 0x14079E310), (7, 0x14079D1E0), (8, 0x14079D330), (9, 0x14079D500), (10, 0x1407E7920), (11, 0x1407E87A2)];
+    private static readonly (int Part, long At)[] StreamerPlaces = [(1, 0x1406B4660), (0, 0x14063C9F3), (5, 0x1407E9A03), (2, 0x1406F2B78), (3, 0x1406F5B9B), (4, 0x1406D85AA),
+        (6, 0x1407914A0), (7, 0x1407B4EC0), (8, 0x1407B5010), (9, 0x1407B51E0), (10, 0x140796D9B), (11, 0x140797C32)];
 
     private readonly List<CodePatch> _patches = new();
     private byte* _notes;
